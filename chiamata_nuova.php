@@ -32,9 +32,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$doc['indirizzo']) {
         $errors[] = 'Inserisci l\'indirizzo dell\'evento.';
     }
-    if (!$doc['condizione_riferita']) {
-        $errors[] = 'Inserisci la condizione riferita.';
-    }
     if (!$doc['codice']) {
         $errors[] = 'Scegli il codice di partenza.';
     }
@@ -75,7 +72,7 @@ page_head('Nuova chiamata', 'wide', 'dark');
   <div class="cells" style="--cols:3">
     <div class="cell" style="grid-column:span 2"><label class="lbl" for="indirizzo">Indirizzo evento</label><input type="text" name="indirizzo" id="indirizzo" maxlength="150" required value="<?= e($old['indirizzo'] ?? '') ?>"></div>
     <div class="cell"><label class="lbl" for="numero_civico">Numero civico</label><input type="text" name="numero_civico" id="numero_civico" maxlength="20" value="<?= e($old['numero_civico'] ?? '') ?>"></div>
-    <div class="cell"><label class="lbl" for="luogo_riferito">Luogo riferito</label>
+    <div class="cell"><label class="lbl" for="luogo_riferito">Luogo intervento</label>
       <select name="luogo_riferito" id="luogo_riferito"><option value="">– Seleziona –</option>
         <?php foreach (LUOGHI as $k => $l): ?><option value="<?= e($k) ?>"<?= ($old['luogo_riferito'] ?? '') === $k ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?>
       </select></div>
@@ -88,7 +85,7 @@ page_head('Nuova chiamata', 'wide', 'dark');
       <div class="opts">
         <?php foreach (TIPI_CHIAMATA as $k => $l): ?><label><input type="checkbox" name="tipo_chiamata[]" value="<?= e($k) ?>"<?= chk($old, 'tipo_chiamata', $k) ?>> <?= e($l) ?></label><?php endforeach; ?>
       </div></div>
-    <div class="cell full"><label class="lbl" for="condizione_riferita">Condizione riferita</label><input type="text" name="condizione_riferita" id="condizione_riferita" maxlength="250" required value="<?= e($old['condizione_riferita'] ?? '') ?>"></div>
+    <div class="cell full"><label class="lbl" for="condizione_riferita">Informazioni aggiuntive / note</label><input type="text" name="condizione_riferita" id="condizione_riferita" maxlength="250" value="<?= e($old['condizione_riferita'] ?? '') ?>"></div>
     <div class="cell full"><label class="lbl" for="note_co">Note della Centrale Operativa</label><textarea name="note_co" id="note_co" maxlength="500" style="min-height:80px"><?= e($old['note_co'] ?? '') ?></textarea></div>
   </div>
 </div>

@@ -5,13 +5,18 @@
  */
 
 const LUOGHI = [
-    'C' => 'C - Casa',
-    'S' => 'S - Strada',
-    'L' => 'L - Lavoro',
-    'P' => 'P - Luogo Pubblico',
-    'K' => 'K - Scuola',
-    'I' => 'I - Impianto Sportivo',
-    'A' => 'A - Altro',
+    'strada' => 'Strada',
+    'uffici_esercizi' => 'Uffici ed esercizi pubblici',
+    'impianti_sportivi' => 'Impianti sportivi',
+    'casa' => 'Casa',
+    'impianto_lavorativo' => 'Impianto lavorativo',
+    'scuole' => 'Scuole',
+    'altro' => 'Altro',
+];
+// Vecchie chiavi (schede e chiamate salvate prima dell'aggiornamento): solo per la lettura
+const LUOGHI_LEGACY = [
+    'C' => 'Casa', 'S' => 'Strada', 'L' => 'Lavoro', 'P' => 'Luogo pubblico',
+    'K' => 'Scuola', 'I' => 'Impianto sportivo', 'A' => 'Altro',
 ];
 
 const CODICI_PARTENZA = [
@@ -19,17 +24,22 @@ const CODICI_PARTENZA = [
 ];
 
 const TIPI_CHIAMATA = [
-    'nue112' => 'Centralino NUE 112', 'forze_ordine' => "Forze dell'ordine",
-    'vvf' => 'Vigili del fuoco', 'aci' => 'ACI Global', 'altro' => 'Altro',
+    'nue112' => 'Centralino NUE 112', 'coe118' => 'Centralino COE 118', 'altro' => 'Altro',
+];
+const TIPI_CHIAMATA_LEGACY = [
+    'forze_ordine' => "Forze dell'ordine", 'vvf' => 'Vigili del fuoco', 'aci' => 'ACI Global',
 ];
 
-const MEZZI = [
-    'msb' => 'Mezzo di soccorso base (MSB)',
-    'msi' => 'Mezzo di soccorso infermieristico (MSI)',
-    'msa' => 'Mezzo di soccorso avanzato (MSA)',
-    'am'  => 'Automedica (AM)',
-    'ai'  => 'Autoinfermieristica (AI)',
+const MEZZI = ['msb' => 'MSB', 'msa' => 'MSA'];
+const MEZZI_LEGACY = [
+    'msi' => 'Mezzo di soccorso infermieristico (MSI)', 'am' => 'Automedica (AM)', 'ai' => 'Autoinfermieristica (AI)',
 ];
+
+/** Etichetta di una chiave cercando prima nell'elenco attuale, poi nei vecchi valori. */
+function opt_label(array $cur, array $legacy, $key): string {
+    $key = (string)$key;
+    return $cur[$key] ?? ($legacy[$key] ?? $key);
+}
 
 const POSIZIONI = [
     'supina' => 'Supina', 'prona' => 'Prona', 'seduta' => 'Seduta',
@@ -45,11 +55,45 @@ const GCS_E = [4 => 'E4 - SPONTANEA', 3 => 'E3 - ALLA VOCE', 2 => 'E2 - AL DOLOR
 const GCS_V = [5 => 'V5 - ORIENTATO', 4 => 'V4 - CONFUSO', 3 => 'V3 - PAROLE INAPPROPRIATE', 2 => 'V2 - SUONI INCOMPRENSIBILI', 1 => 'V1 - NESSUNA RISPOSTA'];
 const GCS_M = [6 => 'M6 - OBBEDISCE AI COMANDI', 5 => 'M5 - LOCALIZZA IL DOLORE', 4 => 'M4 - RITIRA ARTO AL DOLORE', 3 => 'M3 - FLESSORIA ANOMALA', 2 => 'M2 - ESTENSORIA ANOMALA', 1 => 'M1 - NESSUNA RISPOSTA'];
 
-// Codice di rientro (C1-C4) e codice patologia riscontrata (C1-C15, C19, C20: dal 16 al 18 non esistono)
+// Codice di rientro (C1-C4)
 const CODICI_RIENTRO = ['C1' => 'C1', 'C2' => 'C2', 'C3' => 'C3', 'C4' => 'C4'];
-const CODICI_PATOLOGIA = [
-    'C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C10', 'C11', 'C12', 'C13', 'C14', 'C15', 'C19', 'C20',
+
+// Patologia riscontrata all'arrivo (dal 16 al 18 non esistono)
+const PATOLOGIE = [
+    'C01' => 'Traumatologico', 'C02' => 'Cardiocircolatorio', 'C03' => 'Respiratorio', 'C04' => 'Neurologico',
+    'C05' => 'Psichiatrico', 'C06' => 'Neoplastico', 'C07' => 'Intossicazione', 'C08' => 'Metabolico',
+    'C09' => 'Gastroenterologico', 'C10' => 'Urologico', 'C11' => 'Oculistico', 'C12' => 'Otorinolaringoiatrico',
+    'C13' => 'Dermatologico', 'C14' => 'Ostetrico-ginecologico', 'C15' => 'Infettivo',
+    'C19' => 'Altra patologia', 'C20' => 'Patologia non identificata',
 ];
+// compatibilita' con le schede gia' salvate (solo il codice)
+const CODICI_PATOLOGIA = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C10', 'C11', 'C12', 'C13', 'C14', 'C15', 'C19', 'C20'];
+
+// Codice riscontrato (colore + numero)
+const CODICI_RISCONTRATO = ['B' => 'B - 0', 'V' => 'V - 1', 'G' => 'G - 2', 'R' => 'R - 3', 'N' => 'N - 4'];
+
+const RINVENIMENTI = ['casco' => 'Casco', 'cintura' => 'Cintura', 'altro' => 'Altro'];
+
+const DINAMICHE = [
+    'pedone' => 'Pedone', 'ciclista_motociclista' => 'Ciclista / Motociclista', 'autista' => 'Autista',
+    'passeggero' => 'Passeggero', 'over70' => '+70 anni', 'under5' => '-5 anni', 'caduta' => 'Caduta',
+    'aggressione' => 'Aggressione', 'arma_bianca' => 'Arma bianca', 'arma_fuoco' => 'Arma da fuoco',
+    'esplosione' => 'Esplosione', 'incendio' => 'Incendio', 'incidente_strada' => 'Incidente in strada',
+    'eiezione' => 'Eiezione', 'proiezione' => 'Proiezione', 'incarcerato' => 'Incarcerato',
+    'tuffo_immersione' => 'Tuffo / Immersione', 'altro' => 'Altro',
+];
+
+const VIE_AEREE = ['pervie' => 'Pervie', 'parz_ostruite' => 'Parzialmente ostruite', 'ostruite' => 'Ostruite'];
+const RESPIRO = [
+    'tachipnea' => 'Tachipnea', 'polipnea' => 'Polipnea', 'bradipnea' => 'Bradipnea',
+    'dispnea' => 'Dispnea', 'apnea' => 'Apnea',
+];
+const SUDORAZIONE = ['asciutta' => 'Asciutta', 'sudata' => 'Sudata'];
+const CUTE = ['rosea' => 'Rosea', 'pallida' => 'Pallida'];
+const POLSO_FREQ = ['normale' => 'Normale', 'accelerato' => 'Accelerato', 'rallentato' => 'Rallentato'];
+const STATO_D = ['agitato' => 'Agitato', 'collaborante' => 'Collaborante'];
+const POS_NEG = ['positivo' => 'Positivo', 'negativo' => 'Negativo'];
+const NORM_ANORM = ['normale' => 'Normale', 'anormale' => 'Anormale'];
 
 // Vecchi codici a colore: restano solo per leggere le schede salvate prima della modifica
 const CODICI_COLORI = [
@@ -165,7 +209,7 @@ const RUOLI_EQUIPAGGIO = [
 ];
 
 // Tipo di mezzo -> casella "Mezzi attivati" della scheda (da verificare: MSA1 = infermieristico, MSA2 = avanzato)
-const TIPO_MEZZO_SCHEDA = ['MSB' => 'msb', 'MSA1' => 'msi', 'MSA2' => 'msa', 'AM' => 'am', 'AI' => 'ai'];
+const TIPO_MEZZO_SCHEDA = ['MSB' => 'msb', 'MSA1' => 'msa', 'MSA2' => 'msa', 'AM' => 'msa', 'AI' => 'msa'];
 
 const STATI_MEZZO = [
     'libero' => 'Libero', 'occupato' => 'Occupato', 'in_pausa' => 'In pausa',

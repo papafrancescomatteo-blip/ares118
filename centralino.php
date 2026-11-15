@@ -49,9 +49,9 @@ page_head('Centrale Operativa', 'wide', 'dark');
         <span class="badge <?= $c['stato'] === 'in_attesa' ? 'off' : 'busy' ?>"><?= e(STATI_CHIAMATA[$c['stato']]) ?></span>
         <small>ore <?= e(hm($c['created_at'])) ?> · <?= e($c['creata_da_nome'] ?? '') ?></small>
       </div>
-      <p><b><?= e($c['indirizzo'] ?? '') ?><?= !empty($c['numero_civico']) ? ', ' . e($c['numero_civico']) : '' ?></b><?= !empty($c['luogo_riferito']) ? ' · ' . e(LUOGHI[$c['luogo_riferito']] ?? '') : '' ?></p>
+      <p><b><?= e($c['indirizzo'] ?? '') ?><?= !empty($c['numero_civico']) ? ', ' . e($c['numero_civico']) : '' ?></b><?= !empty($c['luogo_riferito']) ? ' · ' . e(opt_label(LUOGHI, LUOGHI_LEGACY, $c['luogo_riferito'])) : '' ?></p>
       <p><?= e($c['condizione_riferita'] ?? '') ?></p>
-      <?php if (!empty($c['tipo_chiamata'])): ?><div class="tags"><?php foreach ($c['tipo_chiamata'] as $t): ?><span><?= e(TIPI_CHIAMATA[$t] ?? $t) ?></span><?php endforeach; ?></div><?php endif; ?>
+      <?php if (!empty($c['tipo_chiamata'])): ?><div class="tags"><?php foreach ($c['tipo_chiamata'] as $t): ?><span><?= e(opt_label(TIPI_CHIAMATA, TIPI_CHIAMATA_LEGACY, $t)) ?></span><?php endforeach; ?></div><?php endif; ?>
       <?php if (!empty($c['chiamante'])): ?><p><small>Chiamante: <?= e($c['chiamante']) ?></small></p><?php endif; ?>
       <?php if (!empty($c['note_co'])): ?><p><small>Note CO: <?= e($c['note_co']) ?></small></p><?php endif; ?>
 

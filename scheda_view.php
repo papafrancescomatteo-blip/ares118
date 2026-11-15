@@ -88,46 +88,100 @@ page_head('Scheda ' . $s['numero'], 'wide');
     <div class="mmeta">N° <b><?= e($s['numero']) ?></b> · compilata il <?= e(date('d/m/Y H:i', (int)$s['created_at'])) ?><?= !empty($s['mezzo']) ? ' · Mezzo: <b>' . e($s['mezzo']) . '</b>' : '' ?><?= !empty($s['chiamata_numero']) ? ' · Chiamata: <b>' . e($s['chiamata_numero']) . '</b>' : '' ?></div>
   </div>
 
-  <?= msec('2. INFORMAZIONI DELLA MISSIONE',
-      mrow(pair('Codice di partenza', radios(CODICI_PARTENZA, $s['codice_partenza'], 'two'), 2), pair('Data', bx(fmt_date($s['data_intervento']))), pair('Ora attivazione', bx(fmt_time($s['ora_attivazione'])))) .
-      mrow(pair('Ora sul posto', bx(fmt_time($s['ora_posto'])), 2), pair('Numero civico', bx($s['numero_civico'])), pair('Luogo riferito', bx(LUOGHI[$s['luogo_riferito']] ?? ''))) .
-      mrow(pair('Tipo chiamata', checks(TIPI_CHIAMATA, $s['tipo_chiamata']))) .
-      mrow(pair('Condizione riferita', bx($s['condizione_riferita']))) .
-      mrow(pair('Mezzi attivati', checks(MEZZI, $s['mezzi_attivati'])))) ?>
+  <?php
+  $v2 = (int)($s['versione'] ?? 1) >= 2;
+  $g = static fn(string $k) => $s[$k] ?? null;
+  $luogoTxt = opt_label(LUOGHI, LUOGHI_LEGACY, $g('luogo_riferito'));
+  $tipiAll = $v2 ? TIPI_CHIAMATA : TIPI_CHIAMATA + TIPI_CHIAMATA_LEGACY + ['coe118' => 'Centralino COE 118'];
+  $mezziAll = $v2 ? MEZZI : MEZZI + MEZZI_LEGACY;
+  $si_no = ['SI' => 'SI', 'NO' => 'NO'];
+  ?>
+  <?= msec('2. INFORMAZIONI SULLA MISSIONE',
+      mrow(pair('Codice colore', radios(CODICI_PARTENZA, $g('codice_partenza'), 'two'), 2), pair('Data', bx(fmt_date($g('data_intervento')))), pair('Ora attivazione', bx(fmt_time($g('ora_attivazione')))), pair('Ora sul posto', bx(fmt_time($g('ora_posto'))))) .
+      ($v2 ? mrow(pair('Mezzi attivati (nome)', chips($g('mezzi_nomi') ?? []))) : '') .
+      mrow(pair('Dove (civico)', bx($g('numero_civico'))), pair('Informazioni aggiuntive / note', bx($g('info_aggiuntive') ?? $g('condizione_riferita')), 2), pair('Luogo intervento', bx($luogoTxt === '' ? '' : $luogoTxt))) .
+      mrow(pair('Tipo di chiamata', checks($tipiAll, $g('tipo_chiamata') ?? []))) .
+      mrow(pair('Mezzi attivati (tipologia)', checks($mezziAll, $g('mezzi_attivati') ?? [])))) ?>
 
-  <?= msec('3. DATI PAZIENTE',
-      mrow(pair('Nome', bx($s['pz_nome'])), pair('Cognome', bx($s['pz_cognome'])), pair('Data di nascita', bx(fmt_date($s['pz_data_nascita']))), pair('Età', bx($s['pz_eta'] !== null ? (string)$s['pz_eta'] : '')), pair('Sesso', radios(['M' => 'M', 'F' => 'F'], $s['pz_sesso']))) .
-      mrow(pair('Cittadinanza', bx($s['pz_cittadinanza'])), pair('Indirizzo', bx($s['pz_indirizzo']), 3))) ?>
+  <?= msec('3. ANAGRAFICA',
+      mrow(pair('Nome', bx($g('pz_nome'))), pair('Cognome', bx($g('pz_cognome'))), pair('Data di nascita', bx(fmt_date($g('pz_data_nascita')))), pair('Età', bx($g('pz_eta') !== null ? (string)$g('pz_eta') : '')), pair('Sesso', radios(['M' => 'M', 'F' => 'F'], $g('pz_sesso')))) .
+      mrow(pair('Cittadinanza', bx($g('pz_cittadinanza'))), pair('Indirizzo', bx($g('pz_indirizzo')), 3))) ?>
 
-  <?= msec('4. EVENTO',
-      mrow(pair('Patologia riscontrata all\'arrivo', bx($s['patologia'])), pair('Dinamica riscontrata', bx($s['dinamica'])), pair('Codice patologia riscontrata', bx($s['codice_patologia']))) .
-      mrow(pair('Posizione paziente all\'arrivo', radios(POSIZIONI, $s['posizione'], 'wide')))) ?>
+  <?php if ($v2): ?>
+  <?= msec('4. TARGET',
+      mrow(pair('Patologia riscontrata all\'arrivo', bx($g('patologia_cod') ? $g('patologia_cod') . ' ' . (PATOLOGIE[$g('patologia_cod')] ?? '') : ''), 2), pair('Codice riscontrato', radios(CODICI_RISCONTRATO, $g('codice_riscontrato')), 2)) .
+      mrow(pair('Posizione paziente all\'arrivo', radios(POSIZIONI, $g('posizione'), 'wide'))) .
+      mrow(pair('Rinvenimento', checks(RINVENIMENTI, $g('rinvenimento') ?? []))) .
+      mrow(pair('Dinamica riscontrata', checks(DINAMICHE, $g('dinamica_sel') ?? [], 'wide')))) ?>
 
-  <?= msec('5. VALUTAZIONE PARAMETRI',
-      mrow(pair('Respiro', bx($s['respiro']), 2), pair('Polso', bx($s['polso'])), pair('Pupille', bx($s['pupille']))) .
-      mrow(pair('Pressione arteriosa', bx($s['pressione']), 2), pair('Freq. respiratoria', bx($s['freq_resp'])), pair('Saturazione', bx($s['saturazione']))) .
-      mrow(pair('Glasgow Coma Scale (sanitari)', '<span class="gcs">' . bx(GCS_E[$s['gcs_e']] ?? '', true) . bx(GCS_V[$s['gcs_v']] ?? '', true) . bx(GCS_M[$s['gcs_m']] ?? '', true) . '</span>')) .
-      mrow(pair('Punteggio GCS totale', bx($s['gcs_tot'] !== null ? (string)$s['gcs_tot'] : '') . '<small class="hn">13-15 lieve · 9-12 moderata · ≤ 8 grave (considerare vie aeree)</small>', 2), pair('Glicemia', bx($s['glicemia'])), pair('Colorito cute', bx($s['colorito_cute']))) .
-      mrow(pair('Temperatura', bx($s['temperatura']), 2), pair('AVPU', radios(AVPU, $s['avpu']), 2)), true) ?>
+  <?= msec('5. AIRWAY (A)',
+      mrow(pair('Coscienza', radios(AVPU, $g('avpu')), 2), pair('Pervietà delle vie aeree', radios(VIE_AEREE, $g('vie_aeree')), 3)) .
+      mrow(pair('Prestazioni in A + C (cervicale)', bx($g('prest_a')))), true) ?>
+
+  <?= msec('6. BREATHING (B)',
+      mrow(pair('Freq. respiratoria', bx($g('freq_resp'))), pair('Saturazione', bx($g('saturazione'))), pair('Respiro', radios(RESPIRO, $g('respiro_tipo')), 4)) .
+      mrow(pair('Prestazioni in B', bx($g('prest_b')))), true) ?>
+
+  <?= msec('7. CIRCULATION (C)',
+      mrow(pair('Sudorazione', radios(SUDORAZIONE, $g('sudorazione')), 2), pair('Cute', radios(CUTE, $g('cute')), 2), pair('Emorragie', radios($si_no, $g('emorragie'))), pair('Polso periferico', radios($si_no, $g('polso_periferico')))) .
+      mrow(pair('Frequenza polso', radios(POLSO_FREQ, $g('polso_freq')), 2), pair('Freq. cardiaca', bx($g('freq_cardiaca'))), pair('Pressione arteriosa', bx($g('pressione')))) .
+      mrow(pair('Prestazioni in C', bx($g('prest_c')))), true) ?>
+
+  <?= msec('8. DISABILITY (D)',
+      mrow(pair('Stato', radios(STATO_D, $g('stato_d')), 2), pair('NRS (1-10)', bx($g('nrs') !== null ? $g('nrs') . '/10' : '')), pair('Glicemia', bx($g('glicemia')))) .
+      mrow(pair('Testa-piedi (sensibilità)', radios(POS_NEG, $g('testa_piedi')), 2), pair('G-FAST', radios(POS_NEG, $g('gfast')), 2)) .
+      mrow(pair('Glasgow Coma Scale (sanitari)', '<span class="gcs">' . bx(GCS_E[$g('gcs_e')] ?? '', true) . bx(GCS_V[$g('gcs_v')] ?? '', true) . bx(GCS_M[$g('gcs_m')] ?? '', true) . '</span>')) .
+      mrow(pair('Punteggio GCS totale', bx($g('gcs_tot') !== null ? (string)$g('gcs_tot') : '') . '<small class="hn">13-15 lieve · 9-12 moderata · ≤ 8 grave (considerare vie aeree)</small>')), true) ?>
+
+  <?= msec('9. EXPOSURE (E) · AMPLE',
+      mrow(pair('Allergie', bx($g('ample_allergie'))), pair('Terapie', bx($g('ample_terapie')))) .
+      mrow(pair('Patologie pregresse', bx($g('ample_patologie'))), pair('Ultimo pasto', bx($g('ample_pasto'))))) ?>
+
+  <?= msec('10. EVENTI CRITICI',
+      '<div class="mfoot up">10.1 ACC</div>' .
+      mrow(pair('Ora inizio RCP', bx(fmt_time($g('acc_ora_rcp')))), pair('N° scariche', bx($g('acc_scariche'))), pair('N° scariche manuali', bx($g('acc_scariche_man'))), pair('Ora ROSC', bx(fmt_time($g('acc_ora_rosc'))))) .
+      mrow(pair('Farmaci somministrati', bx($g('acc_farmaci')))) .
+      '<div class="mfoot up">10.2 Stroke</div>' .
+      mrow(pair('Ora esordio sintomi', bx(fmt_time($g('st_ora_esordio')))), pair('Sguardo', radios(NORM_ANORM, $g('st_sguardo')), 2), pair('Mimica facciale', radios(NORM_ANORM, $g('st_mimica')), 2)) .
+      mrow(pair('Forza arti', radios(NORM_ANORM, $g('st_forza_arti')), 2), pair('Linguaggio', radios(NORM_ANORM, $g('st_linguaggio')), 2)) .
+      '<div class="mfoot up">10.3 Decesso</div>' .
+      mrow(pair('Decesso', radios($si_no, $g('decesso'))), pair('Ora decesso', bx(fmt_time($g('ora_decesso')))), pair('Data decesso', bx(fmt_date($g('data_decesso'))))) .
+      mrow(pair('Medico che constata', bx($g('medico_constata')), 2), pair('Firma', bx($g('firma_decesso')))), true) ?>
+
+  <?= msec('11. PRESTAZIONI EFFETTUATE',
+      mrow(pair('Trattamenti', chips($g('trattamenti')))) .
+      mrow(pair('Farmaci / note intervento', bx($g('farmaci_note'))))) ?>
+  <?php else: /* schede compilate con il vecchio modulo */ ?>
+  <?= msec('4. EVENTO (vecchio modulo)',
+      mrow(pair('Patologia riscontrata all\'arrivo', bx($g('patologia'))), pair('Dinamica riscontrata', bx($g('dinamica'))), pair('Codice patologia riscontrata', bx($g('codice_patologia')))) .
+      mrow(pair('Posizione paziente all\'arrivo', radios(POSIZIONI, $g('posizione'), 'wide')))) ?>
+
+  <?= msec('5. VALUTAZIONE PARAMETRI (vecchio modulo)',
+      mrow(pair('Respiro', bx($g('respiro')), 2), pair('Polso', bx($g('polso'))), pair('Pupille', bx($g('pupille')))) .
+      mrow(pair('Pressione arteriosa', bx($g('pressione')), 2), pair('Freq. respiratoria', bx($g('freq_resp'))), pair('Saturazione', bx($g('saturazione')))) .
+      mrow(pair('Glasgow Coma Scale (sanitari)', '<span class="gcs">' . bx(GCS_E[$g('gcs_e')] ?? '', true) . bx(GCS_V[$g('gcs_v')] ?? '', true) . bx(GCS_M[$g('gcs_m')] ?? '', true) . '</span>')) .
+      mrow(pair('Punteggio GCS totale', bx($g('gcs_tot') !== null ? (string)$g('gcs_tot') : '') . '<small class="hn">13-15 lieve · 9-12 moderata · ≤ 8 grave (considerare vie aeree)</small>', 2), pair('Glicemia', bx($g('glicemia'))), pair('Colorito cute', bx($g('colorito_cute')))) .
+      mrow(pair('Temperatura', bx($g('temperatura')), 2), pair('AVPU', radios(AVPU, $g('avpu')), 2)), true) ?>
 
   <?= msec('6. PRESTAZIONI EFFETTUATE',
-      mrow(pair('Trattamenti', chips($s['trattamenti']))) .
-      mrow(pair('Farmaci / note intervento', bx($s['farmaci_note'])))) ?>
+      mrow(pair('Trattamenti', chips($g('trattamenti')))) .
+      mrow(pair('Farmaci / note intervento', bx($g('farmaci_note'))))) ?>
 
   <?= msec('7. EVENTI CRITICI',
-      mrow(pair('Decesso', radios(['SI' => 'SI', 'NO' => 'NO'], $s['decesso'])), pair('Ora decesso', bx(fmt_time($s['ora_decesso']))), pair('Data decesso', bx(fmt_date($s['data_decesso'])))) .
-      mrow(pair('Medico che constata', bx($s['medico_constata']), 2), pair('Firma', bx($s['firma_decesso']))) .
-      mrow(pair('Arresto cardiaco', radios(['SI' => 'SI', 'NO' => 'NO'], $s['arresto_cardiaco'])), pair('Scariche DAE', bx($s['scariche_dae']), 2)), true) ?>
+      mrow(pair('Decesso', radios($si_no, $g('decesso'))), pair('Ora decesso', bx(fmt_time($g('ora_decesso')))), pair('Data decesso', bx(fmt_date($g('data_decesso'))))) .
+      mrow(pair('Medico che constata', bx($g('medico_constata')), 2), pair('Firma', bx($g('firma_decesso')))) .
+      mrow(pair('Arresto cardiaco', radios($si_no, $g('arresto_cardiaco'))), pair('Scariche DAE', bx($g('scariche_dae')), 2)), true) ?>
+  <?php endif; ?>
 
-  <?= msec('8. RIFIUTI',
+  <?= msec($v2 ? '12. RIFIUTI' : '8. RIFIUTI',
       mrow(pair('Rifiuto trasporto', radios(['SI' => 'SI', 'NO' => 'NO'], $s['rifiuto_trasporto'])), pair('Firma rifiuto', bx($s['firma_rifiuto']))) .
       mrow(pair('Rifiuto presidi', radios(['SI' => 'SI', 'NO' => 'NO'], $s['rifiuto_presidi'])), pair('Presidi rifiutati', bx($s['presidi_rifiutati']))), true) ?>
 
-  <?= msec('9. STATO TRASPORTO / CODICE',
+  <?= msec($v2 ? '13. STATO TRASPORTO / CODICE' : '9. STATO TRASPORTO / CODICE',
       mrow(pair('Codice rientro', radios(CODICI_RIENTRO, $s['codice_rientro']), 2), pair('Destinazione', bx($s['destinazione']))) .
       mrow(pair('Ora inizio trasporto PS', bx(fmt_time($s['ora_inizio_trasporto'])), 2), pair('Ora arrivo PS', bx(fmt_time($s['ora_arrivo_ps']))))) ?>
 
-  <?= msec('10. ANNOTAZIONI / ANAMNESI',
+  <?= msec($v2 ? '14. ANNOTAZIONI / ANAMNESI' : '10. ANNOTAZIONI / ANAMNESI',
       mrow(pair('Note', bx($s['note'], true))) . '<div class="mfoot"><b>Parole inserite: ' . (int)$words . '</b></div>') ?>
 
   <?php
@@ -135,7 +189,7 @@ page_head('Scheda ' . $s['numero'], 'wide');
   foreach (EQUIPAGGIO as $k => $label) {
       $firme .= '<div class="fc"><small>' . e($label) . '</small>' . bx($crew[$k] ?? '') . '</div>';
   }
-  echo msec('11. DATI COMPILATORE E FIRME',
+  echo msec($v2 ? '15. DATI COMPILATORE E FIRME' : '11. DATI COMPILATORE E FIRME',
       mrow(pair('Nome', bx($s['comp_nome'])), pair('Cognome', bx($s['comp_cognome'])), pair('Ruolo', bx($s['comp_ruolo']), 2)) .
       '<div class="mfoot">I dati del compilatore sono precompilati automaticamente e non modificabili per garantire la tracciabilità.</div>' .
       '<div class="mfoot up">Nominativi dei firmatari dell\'equipaggio</div><div class="firme">' . $firme . '</div>');

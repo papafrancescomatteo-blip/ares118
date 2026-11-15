@@ -38,7 +38,7 @@ function pannello_interventi(array $mine, ?array $lead, array $user): void
         $nuova = $a['stato'] === 'assegnata'; ?>
   <div class="tcall <?= e($c['codice'] ?? '') ?><?= $nuova ? ' nuova' : '' ?>"<?= $nuova ? ' data-alert-id="' . e($a['id']) . '" data-alert-text="' . e(($c['indirizzo'] ?? '') . (!empty($c['numero_civico']) ? ' ' . $c['numero_civico'] : '')) . '"' : '' ?>>
     <div class="call-h"><b>Intervento <?= e($a['chiamata_numero']) ?></b> <?= code_badge($c['codice'] ?? null) ?> <span class="badge busy"><?= e(STATI_ASSEGNAZIONE[$a['stato']]) ?></span></div>
-    <p class="tc-addr"><?= e($c['indirizzo'] ?? '') ?><?= !empty($c['numero_civico']) ? ', ' . e($c['numero_civico']) : '' ?><?= !empty($c['luogo_riferito']) ? ' <small>· ' . e(LUOGHI[$c['luogo_riferito']] ?? '') . '</small>' : '' ?></p>
+    <p class="tc-addr"><?= e($c['indirizzo'] ?? '') ?><?= !empty($c['numero_civico']) ? ', ' . e($c['numero_civico']) : '' ?><?= !empty($c['luogo_riferito']) ? ' <small>· ' . e(opt_label(LUOGHI, LUOGHI_LEGACY, $c['luogo_riferito'])) . '</small>' : '' ?></p>
     <p class="tc-cond"><?= e($c['condizione_riferita'] ?? '') ?></p>
     <?php if (!empty($c['note_co'])): ?><p class="tc-note">Note CO: <?= e($c['note_co']) ?></p><?php endif; ?>
     <p class="tc-meta">Assegnata alle <?= e(hm($a['assegnata_at'])) ?> da <?= e($a['assegnata_da'] ?? '') ?></p>

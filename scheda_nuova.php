@@ -111,22 +111,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $v = in_int($p, 'gcs_v', 1, 5);
     $m = in_int($p, 'gcs_m', 1, 6);
 
+    $nomiMezzi = array_map(static fn($m) => (string)$m['nome'], mezzi_list());
+    $nomi = array_values(array_intersect($nomiMezzi, array_map('strval', (array)($p['mezzi_nomi'] ?? []))));
+
     $row = [
+        'versione'             => 2,
         'autore_id'            => $user['id'],
         'assegnazione_id'      => $ass['id'] ?? null,
         'chiamata_id'          => $ass['chiamata_id'] ?? null,
         'chiamata_numero'      => $ass['chiamata_numero'] ?? null,
         'mezzo'                => $ass['mezzo_sigla'] ?? ($myShift['mezzo_sigla'] ?? null),
         'matricola_comp'       => $user['matricola'],
+        // 2. Informazioni sulla missione
         'codice_partenza'      => in_pick($p, 'codice_partenza', array_keys(CODICI_PARTENZA)),
         'data_intervento'      => in_date($p, 'data_intervento'),
         'ora_attivazione'      => in_time($p, 'ora_attivazione'),
         'ora_posto'            => in_time($p, 'ora_posto'),
+        'mezzi_nomi'           => $nomi,
         'numero_civico'        => in_str($p, 'numero_civico', 20),
+        'info_aggiuntive'      => in_str($p, 'info_aggiuntive', 250),
         'luogo_riferito'       => in_pick($p, 'luogo_riferito', array_keys(LUOGHI)),
         'tipo_chiamata'        => $list('tipo_chiamata', TIPI_CHIAMATA),
-        'condizione_riferita'  => in_str($p, 'condizione_riferita', 250),
         'mezzi_attivati'       => $list('mezzi_attivati', MEZZI),
+        // 3. Anagrafica
         'pz_nome'              => in_str($p, 'pz_nome', 60),
         'pz_cognome'           => in_str($p, 'pz_cognome', 60),
         'pz_data_nascita'      => in_date($p, 'pz_data_nascita'),
@@ -134,33 +141,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'pz_sesso'             => in_pick($p, 'pz_sesso', ['M', 'F']),
         'pz_cittadinanza'      => in_str($p, 'pz_cittadinanza', 60),
         'pz_indirizzo'         => in_str($p, 'pz_indirizzo', 150),
-        'patologia'            => in_str($p, 'patologia', 120),
-        'dinamica'             => in_str($p, 'dinamica', 120),
-        'codice_patologia'     => in_pick($p, 'codice_patologia', CODICI_PATOLOGIA),
+        // 4. Target
+        'patologia_cod'        => in_pick($p, 'patologia_cod', array_keys(PATOLOGIE)),
+        'codice_riscontrato'   => in_pick($p, 'codice_riscontrato', array_keys(CODICI_RISCONTRATO)),
         'posizione'            => in_pick($p, 'posizione', array_keys(POSIZIONI)),
-        'respiro'              => in_str($p, 'respiro', 60),
-        'polso'                => in_str($p, 'polso', 40),
-        'pupille'              => in_str($p, 'pupille', 60),
-        'pressione'            => in_str($p, 'pressione', 20),
+        'rinvenimento'         => $list('rinvenimento', RINVENIMENTI),
+        'dinamica_sel'         => $list('dinamica_sel', DINAMICHE),
+        // 5. Airway
+        'avpu'                 => in_pick($p, 'avpu', array_keys(AVPU)),
+        'vie_aeree'            => in_pick($p, 'vie_aeree', array_keys(VIE_AEREE)),
+        'prest_a'              => in_str($p, 'prest_a', 1000),
+        // 6. Breathing
         'freq_resp'            => in_str($p, 'freq_resp', 20),
         'saturazione'          => in_str($p, 'saturazione', 20),
+        'respiro_tipo'         => in_pick($p, 'respiro_tipo', array_keys(RESPIRO)),
+        'prest_b'              => in_str($p, 'prest_b', 1000),
+        // 7. Circulation
+        'sudorazione'          => in_pick($p, 'sudorazione', array_keys(SUDORAZIONE)),
+        'cute'                 => in_pick($p, 'cute', array_keys(CUTE)),
+        'emorragie'            => in_pick($p, 'emorragie', ['SI', 'NO']),
+        'polso_periferico'     => in_pick($p, 'polso_periferico', ['SI', 'NO']),
+        'polso_freq'           => in_pick($p, 'polso_freq', array_keys(POLSO_FREQ)),
+        'freq_cardiaca'        => in_str($p, 'freq_cardiaca', 20),
+        'pressione'            => in_str($p, 'pressione', 20),
+        'prest_c'              => in_str($p, 'prest_c', 1000),
+        // 8. Disability
+        'stato_d'              => in_pick($p, 'stato_d', array_keys(STATO_D)),
+        'nrs'                  => in_int($p, 'nrs', 1, 10),
+        'glicemia'             => in_str($p, 'glicemia', 20),
+        'testa_piedi'          => in_pick($p, 'testa_piedi', array_keys(POS_NEG)),
+        'gfast'                => in_pick($p, 'gfast', array_keys(POS_NEG)),
         'gcs_e'                => $e,
         'gcs_v'                => $v,
         'gcs_m'                => $m,
         'gcs_tot'              => ($e && $v && $m) ? $e + $v + $m : null,
-        'glicemia'             => in_str($p, 'glicemia', 20),
-        'colorito_cute'        => in_str($p, 'colorito_cute', 60),
-        'temperatura'          => in_str($p, 'temperatura', 20),
-        'avpu'                 => in_pick($p, 'avpu', array_keys(AVPU)),
-        'trattamenti'          => array_values(array_map('strval', array_keys($tratt))),
-        'farmaci_note'         => in_str($p, 'farmaci_note', 2000),
+        // 9. Exposure (AMPLE)
+        'ample_allergie'       => in_str($p, 'ample_allergie', 300),
+        'ample_terapie'        => in_str($p, 'ample_terapie', 300),
+        'ample_patologie'      => in_str($p, 'ample_patologie', 300),
+        'ample_pasto'          => in_str($p, 'ample_pasto', 300),
+        // 10. Eventi critici
+        'acc_ora_rcp'          => in_time($p, 'acc_ora_rcp'),
+        'acc_scariche'         => in_str($p, 'acc_scariche', 20),
+        'acc_farmaci'          => in_str($p, 'acc_farmaci', 300),
+        'acc_scariche_man'     => in_str($p, 'acc_scariche_man', 20),
+        'acc_ora_rosc'         => in_time($p, 'acc_ora_rosc'),
+        'st_ora_esordio'       => in_time($p, 'st_ora_esordio'),
+        'st_sguardo'           => in_pick($p, 'st_sguardo', array_keys(NORM_ANORM)),
+        'st_mimica'            => in_pick($p, 'st_mimica', array_keys(NORM_ANORM)),
+        'st_forza_arti'        => in_pick($p, 'st_forza_arti', array_keys(NORM_ANORM)),
+        'st_linguaggio'        => in_pick($p, 'st_linguaggio', array_keys(NORM_ANORM)),
         'decesso'              => in_pick($p, 'decesso', ['SI', 'NO']),
         'ora_decesso'          => in_time($p, 'ora_decesso'),
         'data_decesso'         => in_date($p, 'data_decesso'),
         'medico_constata'      => in_str($p, 'medico_constata', 100),
         'firma_decesso'        => in_str($p, 'firma_decesso', 100),
-        'arresto_cardiaco'     => in_pick($p, 'arresto_cardiaco', ['SI', 'NO']),
-        'scariche_dae'         => in_str($p, 'scariche_dae', 100),
+        // 11-15
+        'trattamenti'          => array_values(array_map('strval', array_keys($tratt))),
+        'farmaci_note'         => in_str($p, 'farmaci_note', 2000),
         'rifiuto_trasporto'    => in_pick($p, 'rifiuto_trasporto', ['SI', 'NO']),
         'firma_rifiuto'        => in_str($p, 'firma_rifiuto', 100),
         'rifiuto_presidi'      => in_pick($p, 'rifiuto_presidi', ['SI', 'NO']),
@@ -221,21 +259,25 @@ page_head('Scheda di Soccorso', 'wide');
   </div>
 </div>
 
-<div class="sec"><h2>2. Informazioni della missione</h2>
+<?php $mezziNomi = array_map(static fn($m) => (string)$m['nome'], array_filter(mezzi_list(), static fn($m) => ($m['attivo'] ?? true))); ?>
+<div class="sec"><h2>2. Informazioni sulla missione</h2>
   <div class="cells" style="--cols:3">
-    <div class="cell"><span class="lbl">Codice di partenza</span><?= radio_group('codice_partenza', CODICI_PARTENZA, $old['codice_partenza'] ?? null) ?></div>
+    <div class="cell"><span class="lbl">Codice colore</span><?= radio_group('codice_partenza', CODICI_PARTENZA, $old['codice_partenza'] ?? null) ?></div>
     <?= text_cell('data_intervento', 'Data', 'date', 'required') ?>
+    <div class="cell" style="background:#f8fafc"></div>
     <?= text_cell('ora_attivazione', 'Ora attivazione', 'time') ?>
     <?= text_cell('ora_posto', 'Ora sul posto', 'time') ?>
-    <?= text_cell('numero_civico', 'Numero civico', 'text', 'maxlength="20"') ?>
-    <div class="cell"><label class="lbl" for="luogo_riferito">Luogo riferito</label><?= select_box('luogo_riferito', LUOGHI, $old['luogo_riferito'] ?? null) ?></div>
-    <div class="cell full"><span class="lbl">Tipo chiamata</span><?= check_group('tipo_chiamata', TIPI_CHIAMATA, (array)($old['tipo_chiamata'] ?? [])) ?></div>
-    <div class="cell full"><label class="lbl" for="condizione_riferita">Condizione riferita</label><input type="text" name="condizione_riferita" id="condizione_riferita" maxlength="250" value="<?= val('condizione_riferita') ?>"></div>
-    <div class="cell full"><span class="lbl">Mezzi attivati</span><?= check_group('mezzi_attivati', MEZZI, (array)($old['mezzi_attivati'] ?? [])) ?></div>
+    <div class="cell" style="background:#f8fafc"></div>
+    <div class="cell full"><span class="lbl">Mezzi attivati (per nome)</span><?= check_group('mezzi_nomi', array_combine($mezziNomi, $mezziNomi) ?: [], (array)($old['mezzi_nomi'] ?? [])) ?></div>
+    <?= text_cell('numero_civico', 'Dove (civico)', 'text', 'maxlength="20"') ?>
+    <div class="cell" style="grid-column:span 2"><label class="lbl" for="info_aggiuntive">Informazioni aggiuntive / note</label><input type="text" name="info_aggiuntive" id="info_aggiuntive" maxlength="250" value="<?= val('info_aggiuntive') ?>"></div>
+    <div class="cell"><label class="lbl" for="luogo_riferito">Luogo intervento</label><?= select_box('luogo_riferito', LUOGHI, $old['luogo_riferito'] ?? null) ?></div>
+    <div class="cell" style="grid-column:span 2"><span class="lbl">Tipo di chiamata</span><?= check_group('tipo_chiamata', TIPI_CHIAMATA, (array)($old['tipo_chiamata'] ?? [])) ?></div>
+    <div class="cell full"><span class="lbl">Mezzi attivati (tipologia)</span><?= check_group('mezzi_attivati', MEZZI, (array)($old['mezzi_attivati'] ?? [])) ?></div>
   </div>
 </div>
 
-<div class="sec"><h2>3. Dati paziente</h2>
+<div class="sec"><h2>3. Anagrafica</h2>
   <div class="cells" style="--cols:4">
     <?= text_cell('pz_nome', 'Nome', 'text', 'maxlength="60"') ?>
     <?= text_cell('pz_cognome', 'Cognome', 'text', 'maxlength="60"') ?>
@@ -248,25 +290,57 @@ page_head('Scheda di Soccorso', 'wide');
   </div>
 </div>
 
-<div class="sec"><h2>4. Evento</h2>
-  <div class="cells" style="--cols:3">
-    <div class="cell"><label class="lbl" for="patologia">Patologia riscontrata all'arrivo</label><input type="text" name="patologia" id="patologia" maxlength="120" autocomplete="off" value="<?= e((string)($old['patologia'] ?? '')) ?>"></div>
-    <div class="cell"><label class="lbl" for="dinamica">Dinamica riscontrata</label><input type="text" name="dinamica" id="dinamica" maxlength="120" autocomplete="off" value="<?= e((string)($old['dinamica'] ?? '')) ?>"></div>
-    <div class="cell"><label class="lbl" for="codice_patologia">Codice patologia riscontrata</label><select name="codice_patologia" id="codice_patologia"><option value="">–</option><?php foreach (CODICI_PATOLOGIA as $cp): ?><option value="<?= e($cp) ?>"<?= (($old['codice_patologia'] ?? '') === $cp) ? ' selected' : '' ?>><?= e($cp) ?></option><?php endforeach; ?></select></div>
+<div class="sec"><h2>4. Target</h2>
+  <div class="cells" style="--cols:2">
+    <div class="cell"><label class="lbl" for="patologia_cod">Patologia riscontrata all'arrivo</label>
+      <select name="patologia_cod" id="patologia_cod"><option value="">– Seleziona –</option><?php foreach (PATOLOGIE as $k => $l): ?><option value="<?= e($k) ?>"<?= (($old['patologia_cod'] ?? '') === $k) ? ' selected' : '' ?>><?= e($k . ' ' . $l) ?></option><?php endforeach; ?></select></div>
+    <div class="cell"><span class="lbl">Codice riscontrato</span><?= radio_group('codice_riscontrato', CODICI_RISCONTRATO, $old['codice_riscontrato'] ?? null) ?></div>
     <div class="cell full"><span class="lbl">Posizione paziente all'arrivo</span><?= radio_group('posizione', POSIZIONI, $old['posizione'] ?? null) ?></div>
+    <div class="cell full"><span class="lbl">Rinvenimento</span><?= check_group('rinvenimento', RINVENIMENTI, (array)($old['rinvenimento'] ?? [])) ?></div>
+    <div class="cell full"><span class="lbl">Dinamica riscontrata</span><?= check_group('dinamica_sel', DINAMICHE, (array)($old['dinamica_sel'] ?? [])) ?></div>
   </div>
 </div>
 
-<div class="sec crit"><h2>5. Valutazione parametri</h2>
-  <div class="cells" style="--cols:3">
-    <?= text_cell('respiro', 'Respiro', 'text', 'maxlength="60"') ?>
-    <?= text_cell('polso', 'Polso', 'text', 'maxlength="40"') ?>
-    <?= text_cell('pupille', 'Pupille', 'text', 'maxlength="60"') ?>
+<div class="sec crit"><h2>5. Airway (A)</h2>
+  <div class="cells" style="--cols:1">
+    <div class="cell"><span class="lbl">Coscienza</span><?= radio_group('avpu', AVPU, $old['avpu'] ?? null) ?></div>
+    <div class="cell"><span class="lbl">Pervietà delle vie aeree</span><?= radio_group('vie_aeree', VIE_AEREE, $old['vie_aeree'] ?? null) ?></div>
+    <div class="cell"><label class="lbl" for="prest_a">Prestazioni in A + C (cervicale)</label><textarea name="prest_a" id="prest_a" style="min-height:70px" maxlength="1000"><?= val('prest_a') ?></textarea></div>
+  </div>
+</div>
+
+<div class="sec crit"><h2>6. Breathing (B)</h2>
+  <div class="cells" style="--cols:2">
+    <?= text_cell('freq_resp', 'Freq. respiratoria (atti/min)', 'text', 'maxlength="20"') ?>
+    <?= text_cell('saturazione', 'Saturazione (%)', 'text', 'maxlength="20"') ?>
+    <div class="cell full"><span class="lbl">Respiro</span><?= radio_group('respiro_tipo', RESPIRO, $old['respiro_tipo'] ?? null) ?></div>
+    <div class="cell full"><label class="lbl" for="prest_b">Prestazioni in B</label><textarea name="prest_b" id="prest_b" style="min-height:70px" maxlength="1000"><?= val('prest_b') ?></textarea></div>
+  </div>
+</div>
+
+<div class="sec crit"><h2>7. Circulation (C)</h2>
+  <div class="cells" style="--cols:2">
+    <div class="cell"><span class="lbl">Sudorazione</span><?= radio_group('sudorazione', SUDORAZIONE, $old['sudorazione'] ?? null) ?></div>
+    <div class="cell"><span class="lbl">Cute</span><?= radio_group('cute', CUTE, $old['cute'] ?? null) ?></div>
+    <?= yesno_cell('emorragie', 'Emorragie') ?>
+    <?= yesno_cell('polso_periferico', 'Polso periferico') ?>
+    <div class="cell full"><span class="lbl">Frequenza polso</span><?= radio_group('polso_freq', POLSO_FREQ, $old['polso_freq'] ?? null) ?></div>
+    <?= text_cell('freq_cardiaca', 'Freq. cardiaca (bpm)', 'text', 'maxlength="20"') ?>
     <?= text_cell('pressione', 'Pressione arteriosa', 'text', 'maxlength="20" placeholder="es. 120/80"') ?>
-    <?= text_cell('freq_resp', 'Freq. respiratoria', 'text', 'maxlength="20"') ?>
-    <?= text_cell('saturazione', 'Saturazione', 'text', 'maxlength="20"') ?>
+    <div class="cell full"><label class="lbl" for="prest_c">Prestazioni in C</label><textarea name="prest_c" id="prest_c" style="min-height:70px" maxlength="1000"><?= val('prest_c') ?></textarea></div>
+  </div>
+</div>
+
+<div class="sec crit"><h2>8. Disability (D)</h2>
+  <div class="cells" style="--cols:2">
+    <div class="cell"><span class="lbl">Stato</span><?= radio_group('stato_d', STATO_D, $old['stato_d'] ?? null) ?></div>
+    <div class="cell"><label class="lbl" for="nrs">NRS (da 1 a 10)</label><input type="number" name="nrs" id="nrs" min="1" max="10" value="<?= val('nrs') ?>"></div>
+    <?= text_cell('glicemia', 'Glicemia (mg/dl)', 'text', 'maxlength="20"') ?>
+    <div class="cell" style="background:#f8fafc"></div>
+    <div class="cell"><span class="lbl">Testa-piedi (sensibilità)</span><?= radio_group('testa_piedi', POS_NEG, $old['testa_piedi'] ?? null) ?></div>
+    <div class="cell"><span class="lbl">G-FAST</span><?= radio_group('gfast', POS_NEG, $old['gfast'] ?? null) ?></div>
     <div class="cell full">
-      <p class="sub-lbl">Glasgow Coma Scale (sanitari)</p>
+      <p class="sub-lbl">Glasgow Coma Scale (solo sanitari)</p>
       <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">
         <div><label class="lbl" for="gcs_e">Apertura occhi (E)</label><?= select_box('gcs_e', GCS_E, $old['gcs_e'] ?? null) ?></div>
         <div><label class="lbl" for="gcs_v">Risposta verbale (V)</label><?= select_box('gcs_v', GCS_V, $old['gcs_v'] ?? null) ?></div>
@@ -274,15 +348,47 @@ page_head('Scheda di Soccorso', 'wide');
       </div>
     </div>
     <div class="cell"><label class="lbl" for="gcs_tot">Punteggio GCS totale</label><input class="gcs-tot" type="text" id="gcs_tot" readonly tabindex="-1"></div>
-    <?= text_cell('glicemia', 'Glicemia', 'text', 'maxlength="20"') ?>
-    <?= text_cell('colorito_cute', 'Colorito cute', 'text', 'maxlength="60"') ?>
-    <?= text_cell('temperatura', 'Temperatura', 'text', 'maxlength="20"') ?>
-    <div class="cell" style="grid-column:span 2;background:#f8fafc"></div>
-    <div class="cell full"><span class="lbl">AVPU</span><?= radio_group('avpu', AVPU, $old['avpu'] ?? null) ?></div>
   </div>
 </div>
 
-<div class="sec"><h2>6. Prestazioni effettuate</h2>
+<div class="sec"><h2>9. Exposure (E) · AMPLE</h2>
+  <div class="cells" style="--cols:2">
+    <?= text_cell('ample_allergie', 'Allergie', 'text', 'maxlength="300"') ?>
+    <?= text_cell('ample_terapie', 'Terapie', 'text', 'maxlength="300"') ?>
+    <?= text_cell('ample_patologie', 'Patologie pregresse', 'text', 'maxlength="300"') ?>
+    <?= text_cell('ample_pasto', 'Ultimo pasto', 'text', 'maxlength="300"') ?>
+  </div>
+</div>
+
+<div class="sec crit"><h2>10. Eventi critici</h2>
+  <p class="sub-lbl" style="margin:0 0 8px">10.1 ACC (arresto cardio-circolatorio)</p>
+  <div class="cells" style="--cols:3">
+    <?= text_cell('acc_ora_rcp', 'Ora inizio RCP', 'time') ?>
+    <?= text_cell('acc_scariche', 'N° scariche', 'text', 'maxlength="20"') ?>
+    <?= text_cell('acc_scariche_man', 'N° scariche manuali', 'text', 'maxlength="20"') ?>
+    <?= text_cell('acc_ora_rosc', 'Ora ROSC', 'time') ?>
+    <div class="cell" style="grid-column:span 2"><label class="lbl" for="acc_farmaci">Farmaci somministrati</label><input type="text" name="acc_farmaci" id="acc_farmaci" maxlength="300" value="<?= val('acc_farmaci') ?>"></div>
+  </div>
+  <p class="sub-lbl" style="margin:16px 0 8px">10.2 Stroke</p>
+  <div class="cells" style="--cols:2">
+    <?= text_cell('st_ora_esordio', 'Ora esordio sintomi', 'time') ?>
+    <div class="cell" style="background:#f8fafc"></div>
+    <div class="cell"><span class="lbl">Sguardo</span><?= radio_group('st_sguardo', NORM_ANORM, $old['st_sguardo'] ?? null) ?></div>
+    <div class="cell"><span class="lbl">Mimica facciale</span><?= radio_group('st_mimica', NORM_ANORM, $old['st_mimica'] ?? null) ?></div>
+    <div class="cell"><span class="lbl">Forza arti</span><?= radio_group('st_forza_arti', NORM_ANORM, $old['st_forza_arti'] ?? null) ?></div>
+    <div class="cell"><span class="lbl">Linguaggio</span><?= radio_group('st_linguaggio', NORM_ANORM, $old['st_linguaggio'] ?? null) ?></div>
+  </div>
+  <p class="sub-lbl" style="margin:16px 0 8px">10.3 Decesso</p>
+  <div class="cells" style="--cols:2">
+    <?= yesno_cell('decesso', 'Decesso') ?>
+    <?= text_cell('ora_decesso', 'Ora decesso', 'time') ?>
+    <?= text_cell('data_decesso', 'Data decesso', 'date') ?>
+    <?= text_cell('medico_constata', 'Medico che constata', 'text', 'maxlength="100"') ?>
+    <?= text_cell('firma_decesso', 'Firma', 'text', 'maxlength="100"') ?>
+  </div>
+</div>
+
+<div class="sec"><h2>11. Prestazioni effettuate</h2>
   <div class="cells" style="--cols:1">
     <div class="cell">
       <label class="lbl" for="tratt-input">Trattamenti</label>
@@ -294,19 +400,7 @@ page_head('Scheda di Soccorso', 'wide');
   </div>
 </div>
 
-<div class="sec crit"><h2>7. Eventi critici</h2>
-  <div class="cells" style="--cols:2">
-    <?= yesno_cell('decesso', 'Decesso') ?>
-    <?= text_cell('ora_decesso', 'Ora decesso', 'time') ?>
-    <?= text_cell('data_decesso', 'Data decesso', 'date') ?>
-    <?= text_cell('medico_constata', 'Medico che constata', 'text', 'maxlength="100"') ?>
-    <?= text_cell('firma_decesso', 'Firma', 'text', 'maxlength="100"') ?>
-    <?= yesno_cell('arresto_cardiaco', 'Arresto cardiaco') ?>
-    <div class="cell full"><label class="lbl" for="scariche_dae">Scariche DAE</label><input type="text" name="scariche_dae" id="scariche_dae" maxlength="100" value="<?= val('scariche_dae') ?>"></div>
-  </div>
-</div>
-
-<div class="sec"><h2>8. Rifiuti</h2>
+<div class="sec"><h2>12. Rifiuti</h2>
   <div class="cells" style="--cols:2">
     <?= yesno_cell('rifiuto_trasporto', 'Rifiuto trasporto') ?>
     <?= text_cell('firma_rifiuto', 'Firma rifiuto', 'text', 'maxlength="100"') ?>
@@ -315,7 +409,7 @@ page_head('Scheda di Soccorso', 'wide');
   </div>
 </div>
 
-<div class="sec"><h2>9. Stato trasporto / codice</h2>
+<div class="sec"><h2>13. Stato trasporto / codice</h2>
   <div class="cells" style="--cols:2">
     <div class="cell"><span class="lbl">Codice rientro</span><?= radio_group('codice_rientro', CODICI_RIENTRO, $old['codice_rientro'] ?? null) ?></div>
     <?= text_cell('destinazione', 'Destinazione', 'text', 'maxlength="120"') ?>
@@ -324,7 +418,7 @@ page_head('Scheda di Soccorso', 'wide');
   </div>
 </div>
 
-<div class="sec"><h2>10. Annotazioni / Anamnesi</h2>
+<div class="sec"><h2>14. Annotazioni / Anamnesi</h2>
   <div class="cells" style="--cols:1">
     <div class="cell">
       <label class="lbl" for="note">Note</label>
@@ -334,7 +428,7 @@ page_head('Scheda di Soccorso', 'wide');
   </div>
 </div>
 
-<div class="sec"><h2>11. Dati compilatore e firme</h2>
+<div class="sec"><h2>15. Dati compilatore e firme</h2>
   <div class="cells" style="--cols:3">
     <div class="cell"><label class="lbl">Nome</label><input type="text" value="<?= e($user['nome']) ?>" readonly></div>
     <div class="cell"><label class="lbl">Cognome</label><input type="text" value="<?= e($user['cognome']) ?>" readonly></div>

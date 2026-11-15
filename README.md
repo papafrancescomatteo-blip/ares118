@@ -125,6 +125,9 @@ il bot non le sovrascrive finché non premi "Affida al bot".
 
 Direttore Generale ARES 118 → **Direttore** (amministratore del sito); Direttore Sanitario e Direttore Amministrativo → Vice Direttore; le cinque U.O.C., Ispettore Operativo e Capo Turno → Coordinatore; Medico e Infermiere Emergenza Urgenza 118 → Medico / Infermiere; Soccorritore Avanzato, Esperto e 118 → Soccorritore; Soccorritore in Formazione e Aspirante Soccorritore → Recluta. Gli ID sono in `config.php` (`ROLE_MAP`). I gradi hanno gli stessi nomi dei ruoli e i vecchi (Dirigente, Referente…) si aggiornano da soli.
 
+## 3h. Scheda di soccorso (modulo aggiornato)
+La scheda ha 15 sezioni: Missione, Anagrafica, Target, poi Airway/Breathing/Circulation/Disability/Exposure (AMPLE), Eventi critici (ACC, Stroke, Decesso), Prestazioni, Rifiuti, Trasporto, Note, Firme. Ogni passaggio e' una voce della barra in alto. Gli elenchi (patologie C01-C20, dinamiche, rinvenimenti, ecc.) sono in `includes/options.php`. Le schede salvate con il vecchio modulo restano leggibili.
+
 ## 4. Personalizzare
 
 * **Logo**: metti `logo.png` (o `.jpg`/`.webp`/`.svg`) in `assets/img/`. Se c'è, sostituisce quello di esempio.

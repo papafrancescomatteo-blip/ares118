@@ -381,7 +381,11 @@ function scheda_prefill(array $user, ?array $ass): array
             $old['numero_civico'] = $call['numero_civico'] ?? '';
             $old['luogo_riferito'] = $call['luogo_riferito'] ?? '';
             $old['tipo_chiamata'] = (array)($call['tipo_chiamata'] ?? []);
-            $old['condizione_riferita'] = $call['condizione_riferita'] ?? '';
+            $old['info_aggiuntive'] = $call['condizione_riferita'] ?? '';
+            if (isset(LUOGHI_LEGACY[$old['luogo_riferito']])) {   // chiamata fatta con le vecchie lettere
+                $old['luogo_riferito'] = ['C' => 'casa', 'S' => 'strada', 'L' => 'impianto_lavorativo', 'P' => 'uffici_esercizi', 'K' => 'scuole', 'I' => 'impianti_sportivi', 'A' => 'altro'][$old['luogo_riferito']];
+            }
+            $old['tipo_chiamata'] = array_values(array_intersect($old['tipo_chiamata'], array_keys(TIPI_CHIAMATA)));
             $old['codice_partenza'] = $call['codice'] ?? '';
         }
         $old['data_intervento'] = date('Y-m-d', (int)$ass['assegnata_at']);
@@ -392,13 +396,20 @@ function scheda_prefill(array $user, ?array $ass): array
             }
         }
         $mezzi = [];
+        $nomi = [];
         foreach (find_all('assegnazioni', ['chiamata_id' => $ass['chiamata_id']]) as $x) {
-            $k = TIPO_MEZZO_SCHEDA[$x['mezzo_tipo'] ?? ''] ?? null;
-            if ($k && $x['stato'] !== 'annullata') {
+            if (($x['stato'] ?? '') === 'annullata') {
+                continue;
+            }
+            if ($k = TIPO_MEZZO_SCHEDA[$x['mezzo_tipo'] ?? ''] ?? null) {
                 $mezzi[$k] = true;
+            }
+            if (!empty($x['mezzo_id']) && ($mz = find_one_by('mezzi', id_filter($x['mezzo_id'])))) {
+                $nomi[(string)$mz['nome']] = true;
             }
         }
         $old['mezzi_attivati'] = array_keys($mezzi);
+        $old['mezzi_nomi'] = array_map('strval', array_keys($nomi));
     }
     return $old;
 }

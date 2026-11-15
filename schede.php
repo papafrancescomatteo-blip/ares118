@@ -83,7 +83,7 @@ page_head('Schede di soccorso', 'wide');
     <td><b><?= e($r['numero']) ?></b></td>
     <td><?= e(fmt_date($r['data_intervento'])) ?></td>
     <td><?= e(trim(($r['pz_cognome'] ?? '') . ' ' . ($r['pz_nome'] ?? ''))) ?: '—' ?></td>
-    <td><?= e(LUOGHI[$r['luogo_riferito'] ?? ''] ?? '—') ?></td>
+    <td><?= e(($r['luogo_riferito'] ?? '') === '' ? '—' : opt_label(LUOGHI, LUOGHI_LEGACY, $r['luogo_riferito'])) ?></td>
     <td><?= code_badge($r['codice_rientro'] ?? null) ?: '—' ?></td>
     <td><?= e(($r['destinazione'] ?? '') ?: '—') ?></td>
     <?php if ($all): ?><td><?= e(trim($r['comp_nome'] . ' ' . $r['comp_cognome'])) ?></td><?php endif; ?>

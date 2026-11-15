@@ -268,9 +268,14 @@
   if (wform) {
     var secs = [].slice.call(wform.querySelectorAll(':scope > .sec'));
     var actions = wform.querySelector('.actions');
-    var groups = secs.length === 11 ? [[0, 1], [2, 3], [4], [5], [6, 7], [8, 9], [10]] : secs.map(function (_, i) { return [i]; });
-    var names = secs.length === 11 ? ['Missione', 'Paziente', 'Valutazione', 'Prestazioni', 'Eventi critici e rifiuti', 'Esito e note', 'Equipaggio e firme']
-      : secs.map(function (x) { return x.querySelector('h2').textContent.replace(/^\d+\.\s*/, ''); });
+    var groups, names;
+    if (secs.length === 15) {
+      groups = [[0, 1], [2], [3], [4], [5], [6], [7], [8], [9], [10], [11, 12], [13], [14]];
+      names = ['Missione', 'Anagrafica', 'Target', 'Airway', 'Breathing', 'Circulation', 'Disability', 'Exposure', 'Eventi critici', 'Prestazioni', 'Rifiuti e trasporto', 'Note', 'Equipaggio e firme'];
+    } else {
+      groups = secs.map(function (_, i) { return [i]; });
+      names = secs.map(function (x) { return x.querySelector('h2').textContent.replace(/^\d+\.\s*/, ''); });
+    }
     var steps = groups.map(function (g, i) { return { name: names[i], secs: g.map(function (k) { return secs[k]; }) }; });
     var cur = 0;
 
