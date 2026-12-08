@@ -128,6 +128,10 @@ Direttore Generale ARES 118 → **Direttore** (amministratore del sito); Diretto
 ## 3h. Scheda di soccorso (modulo aggiornato)
 La scheda ha 15 sezioni: Missione, Anagrafica, Target, poi Airway/Breathing/Circulation/Disability/Exposure (AMPLE), Eventi critici (ACC, Stroke, Decesso), Prestazioni, Rifiuti, Trasporto, Note, Firme. Ogni passaggio e' una voce della barra in alto. Gli elenchi (patologie C01-C20, dinamiche, rinvenimenti, ecc.) sono in `includes/options.php`. Le schede salvate con il vecchio modulo restano leggibili.
 
+## 3i. Ore operatori e schede dal tablet
+- **Ore operatori** (`ore.php`, per chi ha Gestione personale): ore nette totali, turni e media di ogni operatore, ordinabili per grado o per ore, con filtro periodo (7/30 giorni, mese, date libere) e download CSV.
+- **Tablet**: il pulsante "Nuova scheda senza chiamata" permette di compilare una scheda anche senza un intervento della Centrale Operativa (resta valida la regola del capo equipaggio).
+
 ## 4. Personalizzare
 
 * **Logo**: metti `logo.png` (o `.jpg`/`.webp`/`.svg`) in `assets/img/`. Se c'è, sostituisce quello di esempio.

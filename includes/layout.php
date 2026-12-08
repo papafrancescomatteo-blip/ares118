@@ -25,7 +25,7 @@ function page_head(string $title, string $width = 'narrow', string $theme = ''):
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css?v=6">
+<link rel="stylesheet" href="assets/css/style.css?v=7">
 </head>
 <body class="<?= e($theme) ?>">
 <?php if (($cu0 = current_user()) && ($av0 = avviso_da_leggere($cu0['id']))) { render_avviso($av0); } ?>

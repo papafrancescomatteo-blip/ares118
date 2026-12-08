@@ -105,6 +105,11 @@ if ($tablet): ?>
     <?php pannello_interventi($mine, $lead, $user); ?>
   </div>
 
+  <div class="tb-newscheda">
+    <a class="btn teal" href="scheda_nuova.php">Nuova scheda senza chiamata</a>
+    <small>Per interventi che non arrivano dalla Centrale Operativa.</small>
+  </div>
+
   <form method="post" action="servizio.php" class="tb-service" data-once>
     <?= csrf_field() ?>
     <button class="btn orange" name="action" value="pause" type="submit"><?= $state === 'In pausa' ? 'Riprendi servizio' : 'Metti in pausa' ?></button>
@@ -195,6 +200,7 @@ $pend = (!empty($user['ruolo_richiesto']) && isset(ROLES[$user['ruolo_richiesto'
     <div class="tiles">
       <?php if ($isAll): ?><a class="tile" href="schede.php?scope=tutte"><b>Schede di tutti</b><small>Tutto il personale</small></a><?php endif; ?>
       <?php if ($isPers): ?>
+        <a class="tile" href="ore.php"><b>Ore operatori</b><small>Totale ore di ognuno</small></a>
         <a class="tile" href="shifts.php?scope=tutti"><b>Shift di tutti</b><small>Turni e ore</small></a>
         <a class="tile" href="personale.php"><b>Gestione personale</b><small>Ruoli, matricole, credenziali</small></a>
         <a class="tile" href="mezzi.php"><b>Gestione mezzi</b><small>Elenco mezzi e postazioni</small></a>

@@ -381,3 +381,8 @@ body.dark a.btn.orange{color:#ffcf66}
 .gtbl input[type=text],.gtbl select{min-width:150px;font-size:.88rem;padding:6px 8px}
 .gtbl td{vertical-align:top}.gtbl .g-grado,.gtbl .g-motivo{display:none}
 .gtbl td:first-child{white-space:nowrap}
+
+/* tablet: scheda senza chiamata */
+.tb-newscheda{display:flex;flex-direction:column;align-items:center;gap:6px;margin:18px 0 6px}
+.tb-newscheda .btn{min-width:min(100%,340px);text-align:center}
+.tb-newscheda small{color:#9fb1d1}
